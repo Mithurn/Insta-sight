@@ -94,6 +94,32 @@ const SplitPanelDashboard: React.FC = () => {
   const [selectedProfile, setSelectedProfile] = useState<Profile | null>(null);
   const [previousRankings, setPreviousRankings] = useState<Map<string, number>>(new Map());
   const [timeRange] = useState<'1Y' | '2Y' | '3Y' | '5Y'>('5Y');
+  const [comparisonMetric, setComparisonMetric] = useState<'followers' | 'following' | 'posts'>('following');
+  const metricLabel = useMemo(() => {
+    switch (comparisonMetric) {
+      case 'followers': return 'Followers';
+      case 'following': return 'Following';
+      default: return 'Posts';
+    }
+  }, [comparisonMetric]);
+
+  // Key Insights (computed from current profiles)
+  const topFollowers = useMemo(() => {
+    if (profiles.length === 0) return null;
+    return [...profiles].sort((a, b) => b.followers_count - a.followers_count)[0];
+  }, [profiles]);
+
+  const topFollowing = useMemo(() => {
+    if (profiles.length === 0) return null;
+    return [...profiles].sort((a, b) => b.following_count - a.following_count)[0];
+  }, [profiles]);
+
+  const topPosts = useMemo(() => {
+    if (profiles.length === 0) return null;
+    return [...profiles].sort((a, b) => b.posts_count - a.posts_count)[0];
+  }, [profiles]);
+
+  // Removed best ratio insight
 
   // WebSocket removed
 
@@ -727,6 +753,70 @@ const SplitPanelDashboard: React.FC = () => {
                   </motion.div>
 
                 </div>
+
+                {/* Key Insights Panel */}
+                {profiles.length > 0 && (
+                  <div className="mt-6 grid grid-cols-1 lg:grid-cols-4 gap-4">
+                    {/* Top Followers */}
+                    <div className="bg-[#1a2332]/50 border border-[#243447]/50 rounded-xl p-4 backdrop-blur-sm">
+                      <p className="text-[#8b9bb3] text-xs mb-1">Top Followers</p>
+                      {topFollowers && (
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center space-x-2 min-w-0">
+                            <img
+                              src={getProfilePictureUrl(topFollowers.username, topFollowers.profile_pic_url, 24)}
+                              className="w-6 h-6 rounded-full border border-[#243447] object-cover"
+                              onError={(e) => handleImageError(e as any, topFollowers.username)}
+                              alt={topFollowers.username}
+                            />
+                            <span className="text-white text-sm truncate">@{topFollowers.username}</span>
+                          </div>
+                          <span className="text-white text-sm font-semibold">{formatNumber(topFollowers.followers_count)}</span>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Top Following */}
+                    <div className="bg-[#1a2332]/50 border border-[#243447]/50 rounded-xl p-4 backdrop-blur-sm">
+                      <p className="text-[#8b9bb3] text-xs mb-1">Top Following</p>
+                      {topFollowing && (
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center space-x-2 min-w-0">
+                            <img
+                              src={getProfilePictureUrl(topFollowing.username, topFollowing.profile_pic_url, 24)}
+                              className="w-6 h-6 rounded-full border border-[#243447] object-cover"
+                              onError={(e) => handleImageError(e as any, topFollowing.username)}
+                              alt={topFollowing.username}
+                            />
+                            <span className="text-white text-sm truncate">@{topFollowing.username}</span>
+                          </div>
+                          <span className="text-white text-sm font-semibold">{formatNumber(topFollowing.following_count)}</span>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Most Posts */}
+                    <div className="bg-[#1a2332]/50 border border-[#243447]/50 rounded-xl p-4 backdrop-blur-sm">
+                      <p className="text-[#8b9bb3] text-xs mb-1">Most Posts</p>
+                      {topPosts && (
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center space-x-2 min-w-0">
+                            <img
+                              src={getProfilePictureUrl(topPosts.username, topPosts.profile_pic_url, 24)}
+                              className="w-6 h-6 rounded-full border border-[#243447] object-cover"
+                              onError={(e) => handleImageError(e as any, topPosts.username)}
+                              alt={topPosts.username}
+                            />
+                            <span className="text-white text-sm truncate">@{topPosts.username}</span>
+                          </div>
+                          <span className="text-white text-sm font-semibold">{formatNumber(topPosts.posts_count)}</span>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Removed fourth placeholder card */}
+                  </div>
+                )}
               </motion.div>
 
               {/* Charts Container */}
@@ -741,9 +831,20 @@ const SplitPanelDashboard: React.FC = () => {
                   <div className="bg-[#1a2332]/60 backdrop-blur-sm rounded-xl p-4 border border-[#243447]/50 min-h-[400px] relative overflow-hidden">
                     <div className="absolute inset-0 bg-gradient-to-br from-white/3 to-transparent"></div>
                     <div className="flex items-center justify-between mb-4 relative z-10">
-                      <h3 className="text-lg font-bold text-white">Following Comparison</h3>
-                      <div className="text-sm text-[#8b9bb3]">
-                        {profiles.length > 0 ? `Top ${Math.min(profiles.length, 10)} Profiles` : 'Add Profiles to See Chart'}
+                      <h3 className="text-lg font-bold text-white">{metricLabel} Comparison</h3>
+                      <div className="flex items-center space-x-3">
+                        <select
+                          value={comparisonMetric}
+                          onChange={(e) => setComparisonMetric(e.target.value as any)}
+                          className="px-3 py-2 bg-[#1a2332] border border-[#243447] rounded-lg text-sm text-white"
+                        >
+                          <option value="followers">Followers</option>
+                          <option value="following">Following</option>
+                          <option value="posts">Posts</option>
+                        </select>
+                        <div className="text-sm text-[#8b9bb3]">
+                          {profiles.length > 0 ? `Top ${Math.min(profiles.length, 10)} Profiles` : 'Add Profiles to See Chart'}
+                        </div>
                       </div>
                     </div>
                     
@@ -761,11 +862,15 @@ const SplitPanelDashboard: React.FC = () => {
                         <ResponsiveContainer width="100%" height="100%">
                           <BarChart
                             data={profiles
-                              .sort((a, b) => b.following_count - a.following_count)
+                              .sort((a, b) => {
+                                if (comparisonMetric === 'followers') return b.followers_count - a.followers_count;
+                                if (comparisonMetric === 'posts') return b.posts_count - a.posts_count;
+                                return b.following_count - a.following_count;
+                              })
                               .slice(0, 10)
                               .map((profile, index) => ({
                                 name: profile.username,
-                                following: profile.following_count,
+                                value: comparisonMetric === 'followers' ? profile.followers_count : comparisonMetric === 'posts' ? profile.posts_count : profile.following_count,
                                 rank: index + 1,
                                 isPrivate: profile.is_private === 1
                               }))}
@@ -793,7 +898,7 @@ const SplitPanelDashboard: React.FC = () => {
                             <Tooltip 
                               content={({ active, payload, label }) => {
                                 if (active && payload && payload.length) {
-                                  const data = payload[0].payload;
+                                  const data = payload[0].payload as any;
                                   return (
                                     <div className="bg-[#1a2332] border border-[#243447] rounded-lg p-3 shadow-lg">
                                       <div className="flex items-center space-x-2 mb-2">
@@ -802,7 +907,7 @@ const SplitPanelDashboard: React.FC = () => {
                                         {data.isPrivate && <span className="text-[#ff6b6b] text-sm">🔒</span>}
                                       </div>
                                       <div className="text-white font-bold text-lg">
-                                        {formatNumber(data.following)} following
+                                        {formatNumber(data.value)} {metricLabel.toLowerCase()}
                                       </div>
                                     </div>
                                   );
@@ -811,19 +916,22 @@ const SplitPanelDashboard: React.FC = () => {
                               }}
                             />
                             <Bar 
-                              dataKey="following" 
+                              dataKey="value" 
                               radius={[4, 4, 0, 0]}
                             >
                               {profiles
-                                .sort((a, b) => b.following_count - a.following_count)
+                                .sort((a, b) => {
+                                  if (comparisonMetric === 'followers') return b.followers_count - a.followers_count;
+                                  if (comparisonMetric === 'posts') return b.posts_count - a.posts_count;
+                                  return b.following_count - a.following_count;
+                                })
                                 .slice(0, 10)
                                 .map((profile, index) => {
-                                  let color = '#4a90e2'; // Default blue
-                                  if (profile.is_private === 1) color = '#ff6b6b'; // Red for private
-                                  else if (index === 0) color = '#ffd700'; // Gold for #1
-                                  else if (index === 1) color = '#c0c0c0'; // Silver for #2
-                                  else if (index === 2) color = '#cd7f32'; // Bronze for #3
-                                  
+                                  let color = '#4a90e2';
+                                  if (profile.is_private === 1) color = '#ff6b6b';
+                                  else if (index === 0) color = '#ffd700';
+                                  else if (index === 1) color = '#c0c0c0';
+                                  else if (index === 2) color = '#cd7f32';
                                   return <Cell key={`cell-${index}`} fill={color} />;
                                 })}
                             </Bar>
@@ -832,36 +940,55 @@ const SplitPanelDashboard: React.FC = () => {
                       )}
                     </div>
                     
-                    {/* Simple comparison table */}
-                    {profiles.length > 0 && (
-                      <div className="mt-4 relative z-10">
-                        <div className="overflow-x-auto">
-                          <table className="min-w-full text-sm text-left">
-                            <thead>
-                              <tr className="text-[#8b9bb3]">
-                                <th className="py-2 pr-4">Username</th>
-                                <th className="py-2 pr-4">Followers</th>
-                                <th className="py-2 pr-4">Following</th>
-                                <th className="py-2 pr-4">Posts</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {profiles
-                                .sort((a, b) => b.following_count - a.following_count)
-                                .slice(0, 10)
-                                .map((p) => (
-                                  <tr key={p.id} className="border-t border-[#243447] text-white">
-                                    <td className="py-2 pr-4">@{p.username}</td>
-                                    <td className="py-2 pr-4">{formatNumber(p.followers_count)}</td>
-                                    <td className="py-2 pr-4">{formatNumber(p.following_count)}</td>
-                                    <td className="py-2 pr-4">{formatNumber(p.posts_count)}</td>
-                                  </tr>
-                                ))}
-                            </tbody>
-                          </table>
+                    {/* Table moved to a separate right column */}
+                  </div>
+                  {/* Right column: Simple comparison table */}
+                  <div className="bg-[#1a2332]/60 backdrop-blur-sm rounded-xl p-4 border border-[#243447]/50 min-h-[400px] relative overflow-hidden">
+                    <div className="absolute inset-0 bg-gradient-to-br from-white/3 to-transparent"></div>
+                    <div className="flex items-center justify-between mb-4 relative z-10">
+                      <h3 className="text-lg font-bold text-white">Top {metricLabel}</h3>
+                      <div className="text-sm text-[#8b9bb3]">Top 10 (sorted)</div>
+                    </div>
+                    <div className="h-[300px] relative z-10 overflow-x-auto">
+                      {profiles.length === 0 ? (
+                        <div className="flex items-center justify-center h-full">
+                          <div className="text-center">
+                            <div className="w-32 h-32 bg-[#243447] rounded-full flex items-center justify-center mx-auto mb-4">
+                              <BarChart3 className="w-12 h-12 text-[#8b9bb3]" />
+                            </div>
+                            <p className="text-[#8b9bb3] text-sm">Add profiles to see the table</p>
+                          </div>
                         </div>
-                      </div>
-                    )}
+                      ) : (
+                        <table className="min-w-full text-sm text-left">
+                          <thead>
+                            <tr className="text-[#8b9bb3]">
+                              <th className="py-2 pr-4">Username</th>
+                              <th className="py-2 pr-4">Followers</th>
+                              <th className="py-2 pr-4">Following</th>
+                              <th className="py-2 pr-4">Posts</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {profiles
+                              .sort((a, b) => {
+                                if (comparisonMetric === 'followers') return b.followers_count - a.followers_count;
+                                if (comparisonMetric === 'posts') return b.posts_count - a.posts_count;
+                                return b.following_count - a.following_count;
+                              })
+                              .slice(0, 10)
+                              .map((p) => (
+                                <tr key={p.id} className="border-t border-[#243447] text-white">
+                                  <td className="py-2 pr-4">@{p.username}</td>
+                                  <td className="py-2 pr-4">{formatNumber(p.followers_count)}</td>
+                                  <td className="py-2 pr-4">{formatNumber(p.following_count)}</td>
+                                  <td className="py-2 pr-4">{formatNumber(p.posts_count)}</td>
+                                </tr>
+                              ))}
+                          </tbody>
+                        </table>
+                      )}
+                    </div>
                   </div>
                 </div>
               </motion.div>
