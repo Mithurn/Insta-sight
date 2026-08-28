@@ -5,3 +5,7 @@ redis
 python-dotenv
 websockets
 asyncio
+sqlalchemy
+psycopg2-binary
+celery
+beautifulsoup4

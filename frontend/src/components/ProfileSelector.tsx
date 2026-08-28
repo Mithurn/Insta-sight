@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { API_URL } from '../config';
 import { motion } from 'framer-motion';
 import { formatNumber } from '../utils/format';
 
@@ -44,7 +45,7 @@ const ProfileSelector: React.FC<ProfileSelectorProps> = ({ onProfileSelect, sele
 
   const fetchProfiles = async () => {
     try {
-      const response = await fetch('http://localhost:8000/api/profiles/');
+      const response = await fetch(`${API_URL}/api/profiles/`);
       const data = await response.json();
       setProfiles(data);
       setLoading(false);

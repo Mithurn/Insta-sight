@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { API_URL } from '../config';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   XAxis, 
@@ -199,7 +200,7 @@ const SplitPanelDashboard: React.FC = () => {
   // Fetch profiles
   const fetchProfiles = useCallback(async () => {
     try {
-      const response = await fetch('http://localhost:8000/api/profiles/');
+      const response = await fetch(`${API_URL}/api/profiles/`);
       const data = await response.json();
       setProfiles(data);
       
@@ -223,7 +224,7 @@ const SplitPanelDashboard: React.FC = () => {
     
     setAddingProfile(true);
     try {
-      const response = await fetch('http://localhost:8000/api/scraper/profile', {
+      const response = await fetch(`${API_URL}/api/scraper/profile`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -255,7 +256,7 @@ const SplitPanelDashboard: React.FC = () => {
     
     for (const username of sampleUsernames) {
       try {
-        await fetch('http://localhost:8000/api/scraper/profile', {
+        await fetch(`${API_URL}/api/scraper/profile`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ username }),
@@ -333,7 +334,7 @@ const SplitPanelDashboard: React.FC = () => {
     const ok = window.confirm(`Delete @${username}?`);
     if (!ok) return;
     try {
-      const resp = await fetch(`http://localhost:8000/api/profiles/${encodeURIComponent(username)}`, {
+      const resp = await fetch(`${API_URL}/api/profiles/${encodeURIComponent(username)}`, {
         method: 'DELETE'
       });
       if (resp.ok) {
